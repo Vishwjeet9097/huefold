@@ -1,7 +1,7 @@
 name: Build Huefold
 on:
   push:
-    branches: [main, ui-glass]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -17,19 +17,6 @@ jobs:
         run: swift test
       - name: Build universal app
         run: UNIVERSAL=1 ./scripts/build_app.sh
-      - name: Screenshots
-        if: github.ref == 'refs/heads/ui-glass'
-        run: |
-          shots="$RUNNER_TEMP/shots"; mkdir -p "$shots"
-          open -n --env HUEFOLD_DEMO="$RUNNER_TEMP/demo" --env HUEFOLD_TAB=Applied dist/Huefold.app
-          sleep 16
-          screencapture -x "$shots/Applied.png"
-          cp dist/Huefold.app/Contents/Resources/AppIcon.icns "$shots/"
-          cd "$shots"
-          git init -q -b ci-shots
-          git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "CI screenshots"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
       - name: Zip
         run: ditto -c -k --keepParent dist/Huefold.app Huefold.zip
       - uses: actions/upload-artifact@v4
