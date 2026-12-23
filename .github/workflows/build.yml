@@ -1,7 +1,7 @@
 name: Build Huefold
 on:
   push:
-    branches: [main, ui-glass]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -17,27 +17,6 @@ jobs:
         run: swift test
       - name: Build universal app
         run: UNIVERSAL=1 ./scripts/build_app.sh
-      - name: Screenshots
-        if: github.ref == 'refs/heads/ui-glass'
-        run: |
-          shots="$RUNNER_TEMP/shots"; mkdir -p "$shots"
-          for tab in Color Icon Details History Settings; do
-            open -n --env HUEFOLD_DEMO="$RUNNER_TEMP/demo" --env HUEFOLD_TAB="$tab" \
-              --stdout "$shots/$tab.log" --stderr "$shots/$tab.log" dist/Huefold.app
-            sleep 14
-            screencapture -x "$shots/$tab.png" || echo "capture failed"
-            pkill -x Huefold || true
-            sleep 3
-          done
-          open "$RUNNER_TEMP/demo"
-          sleep 8
-          screencapture -x "$shots/Finder.png" || echo "capture failed"
-          cp "$RUNNER_TEMP"/demo/icon-*.png "$shots/" || true
-          cd "$shots"
-          git init -q -b ci-shots
-          git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "CI screenshots"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
       - name: Zip
         run: ditto -c -k --keepParent dist/Huefold.app Huefold.zip
       - uses: actions/upload-artifact@v4

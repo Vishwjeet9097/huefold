@@ -84,7 +84,7 @@ struct ColorTab: View {
                             model.edit { $0.intensity = level }
                         } label: {
                             Circle()
-                                .fill(.primary.opacity(0.08 + 0.09 * Double(level)))
+                                .fill(color(FolderStyle(color: model.draft.color, intensity: level).folderColor))
                                 .frame(width: 22, height: 22)
                                 .overlay(Circle().strokeBorder(.primary,
                                     lineWidth: (model.draft.intensity ?? 3) == level ? 2 : 0))
