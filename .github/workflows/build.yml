@@ -21,14 +21,17 @@ jobs:
         if: github.ref == 'refs/heads/ui-glass'
         run: |
           shots="$RUNNER_TEMP/shots"; mkdir -p "$shots"
-          for tab in Color Icon Details; do
-            ./dist/Huefold.app/Contents/MacOS/Huefold --demo "$RUNNER_TEMP/demo" "$tab" > "$shots/$tab.log" 2>&1 &
-            app=$!
-            sleep 15
+          for tab in Color Icon Details History Settings; do
+            open -n --env HUEFOLD_DEMO="$RUNNER_TEMP/demo" --env HUEFOLD_TAB="$tab" \
+              --stdout "$shots/$tab.log" --stderr "$shots/$tab.log" dist/Huefold.app
+            sleep 14
             screencapture -x "$shots/$tab.png" || echo "capture failed"
-            kill $app || true
-            sleep 2
+            pkill -x Huefold || true
+            sleep 3
           done
+          open "$RUNNER_TEMP/demo"
+          sleep 8
+          screencapture -x "$shots/Finder.png" || echo "capture failed"
           cp "$RUNNER_TEMP"/demo/icon-*.png "$shots/" || true
           cd "$shots"
           git init -q -b ci-shots

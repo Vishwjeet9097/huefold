@@ -1,13 +1,14 @@
 import AppKit
 import HuefoldCore
 
-/// `--demo <folder> <tab>` fills the window with sample folders, for screenshots and checks.
+/// HUEFOLD_DEMO=<folder> HUEFOLD_TAB=<tab> fills the window with sample folders, for screenshots and checks.
 @MainActor
 enum Demo {
     static func runIfRequested() {
-        let arguments = CommandLine.arguments
-        guard let flag = arguments.firstIndex(of: "--demo"), arguments.count > flag + 2 else { return }
-        let root = URL(fileURLWithPath: arguments[flag + 1], isDirectory: true)
+        // Environment variables, because AppKit treats path arguments as documents to open.
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["HUEFOLD_DEMO"], let tab = environment["HUEFOLD_TAB"] else { return }
+        let root = URL(fileURLWithPath: path, isDirectory: true)
         let model = AppModel.shared
         let folders = ["Photos", "Invoices", "Music", "MEV-AWS Cred", "Projects", "Travel"].map {
             root.appendingPathComponent($0, isDirectory: true)
@@ -17,7 +18,9 @@ enum Demo {
         model.auto()
         for url in folders { model.apply(model.style(for: url), to: url) }
         model.select(folders[3], extending: false)
-        model.tab = arguments[flag + 2]
+        if tab == "History" { model.page = .history }
+        else if tab == "Settings" { model.page = .settings }
+        else { model.tab = tab }
         model.status = "6 folders in the list."
 
         // Save what Finder will actually read back, to check sharpness.
