@@ -51,7 +51,7 @@ public enum SmartIcon {
     }
 
     /// Splits "clientInvoices_2026" into ["client", "invoices"].
-    static func tokens(_ name: String) -> [String] {
+    public static func tokens(_ name: String) -> [String] {
         var spaced = ""
         var previousWasLower = false
         for character in name {

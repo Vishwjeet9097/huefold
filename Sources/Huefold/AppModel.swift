@@ -35,7 +35,7 @@ final class AppModel: ObservableObject {
 
     private let defaults = UserDefaults.standard
     private var watcher: Watcher?
-    private var pending: Set<String> = []
+    private var queued: Set<String> = []
 
     private init() {
         watched = defaults.stringArray(forKey: "watched") ?? []
@@ -230,12 +230,12 @@ final class AppModel: ObservableObject {
 
     private func noticed(_ url: URL) {
         let path = url.standardizedFileURL.path
-        guard !pending.contains(path) else { return }
-        pending.insert(path)
+        guard !queued.contains(path) else { return }
+        queued.insert(path)
         Task {
             // Give the user time to finish naming the folder.
             try? await Task.sleep(for: .seconds(4))
-            pending.remove(path)
+            queued.remove(path)
             styleIfNew(URL(fileURLWithPath: path, isDirectory: true))
         }
     }
