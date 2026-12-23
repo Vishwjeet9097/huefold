@@ -1,0 +1,36 @@
+name: Build Huefold
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build universal app
+        run: UNIVERSAL=1 ./scripts/build_app.sh
+      - name: Zip
+        run: ditto -c -k --keepParent dist/Huefold.app Huefold.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Huefold
+          path: Huefold.zip
+      - name: Publish release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 Huefold.zip --clobber
+          else
+            gh release create v1.0.0 Huefold.zip --title "Huefold 1.0.0" --target "$GITHUB_SHA" \
+              --notes "Unsigned build. See the README for first-launch steps."
+          fi
