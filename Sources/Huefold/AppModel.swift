@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import HuefoldCore
 
 struct HistoryEntry: Codable, Identifiable, Hashable {
