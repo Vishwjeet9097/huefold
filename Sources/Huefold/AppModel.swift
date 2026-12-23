@@ -11,6 +11,13 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
 
 enum Page { case home, history, settings }
 
+/// What the last change did, shown on the confirmation screen.
+struct ApplyResult: Equatable {
+    var done: [URL]
+    var failed: [URL]
+    var restored = false
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     static let shared = AppModel()
@@ -21,6 +28,8 @@ final class AppModel: ObservableObject {
     /// Styles chosen but not yet written to the folder.
     @Published var pending: [URL: FolderStyle] = [:]
     @Published var page = Page.home
+    @Published var result: ApplyResult?
+    @Published private(set) var busy = false
     @Published var tab = "Color"
     @Published private(set) var recents: [RGB] = []
     @Published private(set) var history: [HistoryEntry] = []
@@ -165,6 +174,8 @@ final class AppModel: ObservableObject {
             history.removeAll { $0.path == url.path }
             history.insert(HistoryEntry(path: url.path, style: style, date: Date()), at: 0)
             pending[url] = nil
+            // Ask Finder to redraw the folder.
+            NSWorkspace.shared.noteFileSystemChanged(url.path)
             recents.removeAll { $0 == style.color }
             recents.insert(style.color, at: 0)
             recents = Array(recents.prefix(9))
@@ -175,16 +186,22 @@ final class AppModel: ObservableObject {
 
     /// Styles many folders, yielding between each so the window stays responsive.
     func run(_ urls: [URL], style: @escaping (URL) -> FolderStyle) {
+        guard !busy, !urls.isEmpty else { return }
+        busy = true
+        result = nil
         Task {
-            var done = 0
+            var done: [URL] = []
+            var failed: [URL] = []
             for url in urls {
-                if apply(style(url), to: url) { done += 1 }
-                status = "Styled \(done) of \(urls.count)…"
+                status = "Applying \(done.count + failed.count + 1) of \(urls.count)…"
                 await Task.yield()
+                if apply(style(url), to: url) { done.append(url) } else { failed.append(url) }
             }
-            finish(done == urls.count
-                ? "Styled \(done) folder(s)."
-                : "Styled \(done) of \(urls.count). Check that you can write to the others.")
+            busy = false
+            finish(failed.isEmpty
+                ? "Styled \(done.count) folder(s)."
+                : "Styled \(done.count) of \(urls.count). Check that you can write to the others.")
+            result = ApplyResult(done: done, failed: failed)
         }
     }
 
@@ -193,13 +210,21 @@ final class AppModel: ObservableObject {
     }
 
     func restore(_ urls: [URL]) {
-        var done = 0
-        for url in urls where NSWorkspace.shared.setIcon(nil, forFile: url.path, options: []) {
-            history.removeAll { $0.path == url.path }
-            pending[url] = nil
-            done += 1
+        guard !busy, !urls.isEmpty else { return }
+        var done: [URL] = []
+        var failed: [URL] = []
+        for url in urls {
+            if NSWorkspace.shared.setIcon(nil, forFile: url.path, options: []) {
+                history.removeAll { $0.path == url.path }
+                pending[url] = nil
+                NSWorkspace.shared.noteFileSystemChanged(url.path)
+                done.append(url)
+            } else {
+                failed.append(url)
+            }
         }
-        finish("Restored the default icon on \(done) folder(s).")
+        finish("Restored the default icon on \(done.count) folder(s).")
+        result = ApplyResult(done: done, failed: failed, restored: true)
     }
 
     private func finish(_ message: String) {

@@ -20,6 +20,7 @@ enum Demo {
         model.select(folders[3], extending: false)
         if tab == "History" { model.page = .history }
         else if tab == "Settings" { model.page = .settings }
+        else if tab == "Applied" { model.change() }
         else { model.tab = tab }
         model.status = "6 folders in the list."
 

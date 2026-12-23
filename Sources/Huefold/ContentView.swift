@@ -32,6 +32,14 @@ struct ContentView: View {
                 SettingsPage()
             }
         }
+        .disabled(model.result != nil)
+        .overlay {
+            if let result = model.result {
+                ResultScreen(result: result)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            }
+        }
+        .animation(.spring(duration: 0.35), value: model.result)
         .frame(minWidth: 900, minHeight: 640)
         .background(Backdrop(color: Color(nsColor: model.draft.folderColor.nsColor)))
         .dropDestination(for: URL.self) { urls, _ in

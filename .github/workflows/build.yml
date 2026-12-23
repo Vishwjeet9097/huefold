@@ -1,7 +1,7 @@
 name: Build Huefold
 on:
   push:
-    branches: [main]
+    branches: [main, ui-glass]
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +17,19 @@ jobs:
         run: swift test
       - name: Build universal app
         run: UNIVERSAL=1 ./scripts/build_app.sh
+      - name: Screenshots
+        if: github.ref == 'refs/heads/ui-glass'
+        run: |
+          shots="$RUNNER_TEMP/shots"; mkdir -p "$shots"
+          open -n --env HUEFOLD_DEMO="$RUNNER_TEMP/demo" --env HUEFOLD_TAB=Applied dist/Huefold.app
+          sleep 16
+          screencapture -x "$shots/Applied.png"
+          cp dist/Huefold.app/Contents/Resources/AppIcon.icns "$shots/"
+          cd "$shots"
+          git init -q -b ci-shots
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "CI screenshots"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
       - name: Zip
         run: ditto -c -k --keepParent dist/Huefold.app Huefold.zip
       - uses: actions/upload-artifact@v4
@@ -28,9 +41,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0 >/dev/null 2>&1; then
-            gh release upload v2.0.0 Huefold.zip --clobber
+          if gh release view v2.1.0 >/dev/null 2>&1; then
+            gh release upload v2.1.0 Huefold.zip --clobber
           else
-            gh release create v2.0.0 Huefold.zip --title "Huefold 2.0.0" --target "$GITHUB_SHA" \
+            gh release create v2.1.0 Huefold.zip --title "Huefold 2.1.0" --target "$GITHUB_SHA" \
               --notes "Unsigned build. See the README for first-launch steps."
           fi

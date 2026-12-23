@@ -37,7 +37,7 @@ struct Inspector: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.extraLarge)
                 .keyboardShortcut(.return, modifiers: .command)
-                .disabled(model.targets.isEmpty)
+                .disabled(model.targets.isEmpty || model.busy)
             }
         }
         .padding(18)
