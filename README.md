@@ -19,19 +19,17 @@ cd huefold
 
 ## Use
 
-- Drop folders on the window, pick a colour and icon, then **Apply to selected**.
-- **Smart style** chooses both from the folder name.
-- **Add subfolders…** styles everything inside a folder.
-- Settings → Folder Watcher styles new folders while Huefold is running.
-- In Finder, right-click a folder → Services (or Quick Actions) → Huefold. If the entries are missing,
-  enable them in System Settings → Keyboard → Keyboard Shortcuts → Services.
-- Folder Watcher may need Full Disk Access for protected locations.
+- Drop folders on the window. **Auto** previews a colour and icon from each name; **Colors** shuffles colours.
+- Adjust in the **Color**, **Icon** and **Details** tabs, then press **Change icons**. Command-click selects several folders.
+- **Reset** restores the default icon. The download button saves the icon as a PNG.
+- Settings (gear button) → Folder Watcher styles new folders while Huefold is running.
+- In Finder, right-click a folder → Services (or Quick Actions) → Huefold.
 
-## Limits in 1.0
+## Limits
 
 - The interface is in English. Name matching covers English and some Hindi, Spanish, French and German words.
 - Finder entries are Services, not a Finder Sync extension.
-- Symbols are Apple's SF Symbols. Check Apple's licence terms before distributing the app to others.
+- Lucide icons are ISC licensed. SF Symbols are Apple's; check Apple's licence before distributing the app.
 - Icons are stored per Mac and may be lost when folders are synced or copied to other file systems.
 
 ## Develop

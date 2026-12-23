@@ -1,47 +1,48 @@
 import Foundation
 
 public enum SmartIcon {
-    /// SF Symbol name and the folder-name words that lead to it.
+    /// Lucide icon name and the folder-name words that lead to it.
     /// English, plus common Hindi, Spanish, French and German words.
     static let rules: [(symbol: String, words: String)] = [
-        ("doc.text.fill", "document documents doc docs paper papers letter letters dokumente documentos दस्तावेज़"),
-        ("arrow.down.circle.fill", "download downloads descargas telechargements"),
-        ("desktopcomputer", "desktop escritorio bureau"),
-        ("photo.fill", "photo photos picture pictures image images img gallery pics fotos bilder फोटो तस्वीरें"),
-        ("camera.viewfinder", "screenshot screenshots screen capture captures"),
-        ("film.fill", "video videos movie movies film films footage reels वीडियो"),
-        ("music.note", "music audio song songs sound sounds podcast musica musique musik संगीत गाने"),
-        ("chevron.left.forwardslash.chevron.right", "code dev src source programming repo repos github git scripts developer"),
+        ("key-round", "cred creds credential credentials token tokens ssh pem confidential"),
+        ("file-text", "document documents doc docs paper papers letter letters dokumente documentos दस्तावेज़"),
+        ("download", "download downloads descargas telechargements"),
+        ("monitor", "desktop escritorio bureau"),
+        ("image", "photo photos picture pictures image images img gallery pics fotos bilder फोटो तस्वीरें"),
+        ("scan", "screenshot screenshots screen capture captures"),
+        ("film", "video videos movie movies film films footage reels वीडियो"),
+        ("eighth-notes", "music audio song songs sound sounds podcast musica musique musik संगीत गाने"),
+        ("code", "code dev src source programming repo repos github git scripts developer"),
         ("globe", "web website websites site sites www html frontend"),
-        ("server.rack", "server servers backend api apis database db deploy devops"),
-        ("paintbrush.fill", "design designs art artwork ui ux figma sketch illustration diseno"),
-        ("textformat", "font fonts typography"),
-        ("indianrupeesign.circle.fill", "invoice invoices billing bill bills payment payments finance finances money budget salary gst facturas rechnungen factures"),
+        ("server", "server servers backend api apis database db deploy devops"),
+        ("paintbrush", "design designs art artwork ui ux figma sketch illustration diseno"),
+        ("type", "font fonts typography"),
+        ("indian-rupee", "invoice invoices billing bill bills payment payments finance finances money budget salary gst facturas rechnungen factures"),
         ("percent", "tax taxes itr steuer impuestos"),
-        ("chart.bar.fill", "report reports analytics stats statistics data sales marketing"),
-        ("briefcase.fill", "work office job client clients business company trabajo travail arbeit काम"),
-        ("folder.fill.badge.gearshape", "project projects proyectos projets projekte"),
-        ("book.fill", "book books ebook ebooks reading library libros livres bucher किताबें"),
-        ("graduationcap.fill", "school college university study studies class classes course courses education exam exams homework assignment assignments पढ़ाई"),
-        ("note.text", "note notes journal diary notas notizen"),
-        ("house.fill", "home house family casa maison परिवार घर"),
-        ("person.crop.circle.fill", "personal private profile me resume cv"),
-        ("lock.fill", "secret secrets secure security password passwords keys confidential"),
-        ("heart.fill", "health medical fitness wedding favourite favorites favorite"),
-        ("airplane", "travel trip trips vacation holiday holidays tour viaje voyage reise यात्रा"),
-        ("gamecontroller.fill", "game games gaming juegos jeux spiele"),
-        ("fork.knife", "food recipe recipes cooking kitchen"),
-        ("cart.fill", "shop shopping store orders order purchases ecommerce"),
-        ("person.2.fill", "team people hr staff employees customers contacts"),
-        ("envelope.fill", "mail email emails inbox"),
+        ("chart-column", "report reports analytics stats statistics data sales marketing"),
+        ("briefcase", "work office job client clients business company trabajo travail arbeit काम"),
+        ("folder-kanban", "project projects proyectos projets projekte"),
+        ("book-open", "book books ebook ebooks reading library libros livres bucher किताबें"),
+        ("graduation-cap", "school college university study studies class classes course courses education exam exams homework assignment assignments पढ़ाई"),
+        ("notebook-pen", "note notes journal diary notas notizen"),
+        ("house", "home house family casa maison परिवार घर"),
+        ("circle-user", "personal private profile me resume cv"),
+        ("lock", "secret secrets secure security password passwords keys"),
+        ("heart", "health medical fitness wedding favourite favorites favorite"),
+        ("plane", "travel trip trips vacation holiday holidays tour viaje voyage reise यात्रा"),
+        ("gamepad-2", "game games gaming juegos jeux spiele"),
+        ("utensils", "food recipe recipes cooking kitchen"),
+        ("shopping-cart", "shop shopping store orders order purchases ecommerce"),
+        ("users", "team people hr staff employees customers contacts"),
+        ("mail", "mail email emails inbox"),
         ("calendar", "calendar event events meeting meetings schedule"),
-        ("archivebox.fill", "archive archives old backup backups zip"),
-        ("shippingbox.fill", "release releases build builds dist package packages export exports output"),
-        ("square.stack.3d.up.fill", "asset assets resources library mockups templates template"),
-        ("testtube.2", "test tests testing lab labs experiment experiments research"),
-        ("hammer.fill", "tool tools utility utilities apps applications app"),
-        ("trash.fill", "trash junk temp tmp delete"),
-        ("icloud.fill", "cloud drive sync dropbox"),
+        ("archive", "archive archives old backup backups zip"),
+        ("package", "release releases build builds dist package packages export exports output"),
+        ("layers", "asset assets resources library mockups templates template"),
+        ("flask-conical", "test tests testing lab labs experiment experiments research"),
+        ("wrench", "tool tools utility utilities apps applications app"),
+        ("trash", "trash junk temp tmp delete"),
+        ("cloud", "cloud drive sync dropbox aws azure gcp"),
         ("sparkles", "ai ml prompts ideas inspiration"),
     ]
 
@@ -66,7 +67,7 @@ public enum SmartIcon {
     }
 
     /// Returns nil when nothing in the name matches, so the folder stays plain.
-    public static func symbol(for name: String) -> String? {
+    public static func icon(for name: String) -> String? {
         let parts = tokens(name)
         var best: (symbol: String, score: Int)?
         for rule in rules {
@@ -81,7 +82,7 @@ public enum SmartIcon {
         return best?.symbol
     }
 
-    public static var allSymbols: [String] { rules.map(\.symbol) }
+    public static var allIcons: [String] { rules.map(\.symbol) }
 }
 
 public enum WatchRules {

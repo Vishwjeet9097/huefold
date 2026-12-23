@@ -18,6 +18,7 @@ final class ServiceProvider: NSObject {
     }
 
     @objc func customise(_ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        AppModel.shared.page = .home
         AppModel.shared.add(folders(pasteboard))
         AppModel.shared.openMainWindow?()
         NSApp.activate(ignoringOtherApps: true)
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = AppModel.shared
         NSApp.servicesProvider = services
         NSUpdateDynamicServices()
+        Demo.runIfRequested()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -52,7 +54,11 @@ struct MenuContent: View {
             NSApp.activate(ignoringOtherApps: true)
         }
         Toggle("Pause folder watching", isOn: $model.paused)
-        SettingsLink { Text("Settings…") }
+        Button("Settings…") {
+            model.page = .settings
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
         Divider()
         Button("Quit Huefold") { NSApp.terminate(nil) }
     }
@@ -67,9 +73,8 @@ struct HuefoldApp: App {
         Window("Huefold", id: "main") {
             ContentView().environmentObject(model)
         }
-        Settings {
-            SettingsView().environmentObject(model)
-        }
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .defaultSize(width: 1100, height: 720)
         MenuBarExtra("Huefold", systemImage: "folder.fill") {
             MenuContent().environmentObject(model)
         }

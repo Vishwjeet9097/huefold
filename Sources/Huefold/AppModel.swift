@@ -9,6 +9,8 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
     var id: String { path }
 }
 
+enum Page { case home, history, settings }
+
 @MainActor
 final class AppModel: ObservableObject {
     static let shared = AppModel()
@@ -16,6 +18,11 @@ final class AppModel: ObservableObject {
     @Published var folders: [URL] = []
     @Published var selection: Set<URL> = []
     @Published var draft = FolderStyle(color: Palette.swatches[6].rgb)
+    /// Styles chosen but not yet written to the folder.
+    @Published var pending: [URL: FolderStyle] = [:]
+    @Published var page = Page.home
+    @Published var tab = "Color"
+    @Published private(set) var recents: [RGB] = []
     @Published private(set) var history: [HistoryEntry] = []
     @Published var status = "Drop folders here to begin."
     @Published private(set) var watched: [String]
@@ -38,6 +45,7 @@ final class AppModel: ObservableObject {
            let saved = try? JSONDecoder().decode([HistoryEntry].self, from: data) {
             history = saved
         }
+        recents = (defaults.stringArray(forKey: "recents") ?? []).compactMap(RGB.init(hexString:))
         watcher = Watcher { [weak self] url in
             // The watcher delivers on the main queue.
             MainActor.assumeIsolated { self?.noticed(url) }
@@ -82,12 +90,72 @@ final class AppModel: ObservableObject {
 
     func smartStyle(for url: URL) -> FolderStyle {
         let parent = url.deletingLastPathComponent().path
-        let neighbours = history.filter {
-            $0.path != url.path && ($0.path as NSString).deletingLastPathComponent == parent
+        func isNeighbour(_ path: String) -> Bool {
+            path != url.path && (path as NSString).deletingLastPathComponent == parent
         }
-        let color = SmartColor.pick(name: url.lastPathComponent, avoiding: neighbours.map(\.style.color.hue))
-        let glyph = SmartIcon.symbol(for: url.lastPathComponent).map(Glyph.symbol) ?? .none
+        let hues = history.filter { isNeighbour($0.path) }.map(\.style.color.hue)
+            + pending.filter { isNeighbour($0.key.path) }.map(\.value.color.hue)
+        let color = SmartColor.pick(name: url.lastPathComponent, avoiding: hues)
+        let glyph = Library.lucide.suggestion(for: url.lastPathComponent).map(Glyph.lucide) ?? .none
         return FolderStyle(color: color, glyph: glyph)
+    }
+
+    /// What the folder will look like after "Change icons".
+    func style(for url: URL) -> FolderStyle {
+        pending[url] ?? history.first { $0.path == url.path }?.style ?? draft
+    }
+
+    /// Changes one property everywhere without overwriting the others.
+    func edit(_ change: (inout FolderStyle) -> Void) {
+        for url in targets {
+            var style = style(for: url)
+            change(&style)
+            pending[url] = style
+        }
+        change(&draft)
+    }
+
+    func select(_ url: URL, extending: Bool) {
+        if extending {
+            if selection.contains(url) { selection.remove(url) } else { selection.insert(url) }
+        } else {
+            selection = [url]
+            draft = style(for: url)
+        }
+    }
+
+    func remove(_ url: URL) {
+        folders.removeAll { $0 == url }
+        selection.remove(url)
+        pending[url] = nil
+    }
+
+    func clear() {
+        folders = []
+        selection = []
+        pending = [:]
+        status = "Drop folders here to begin."
+    }
+
+    /// Previews Smart style without writing anything.
+    func auto() {
+        for url in targets { pending[url] = smartStyle(for: url) }
+        if let first = targets.first, let style = pending[first] { draft = style }
+    }
+
+    func shuffleColors() {
+        var colors = Palette.swatches.map(\.rgb).shuffled()
+        for url in targets {
+            if colors.isEmpty { colors = Palette.swatches.map(\.rgb).shuffled() }
+            var style = style(for: url)
+            style.color = colors.removeLast()
+            pending[url] = style
+        }
+    }
+
+    func change() {
+        let styles = Dictionary(uniqueKeysWithValues: targets.map { ($0, style(for: $0)) })
+        run(targets) { styles[$0]! }
     }
 
     @discardableResult
@@ -96,6 +164,11 @@ final class AppModel: ObservableObject {
         if ok {
             history.removeAll { $0.path == url.path }
             history.insert(HistoryEntry(path: url.path, style: style, date: Date()), at: 0)
+            pending[url] = nil
+            recents.removeAll { $0 == style.color }
+            recents.insert(style.color, at: 0)
+            recents = Array(recents.prefix(9))
+            defaults.set(recents.map(\.hexString), forKey: "recents")
         }
         return ok
     }
@@ -119,18 +192,11 @@ final class AppModel: ObservableObject {
         run(urls) { self.smartStyle(for: $0) }
     }
 
-    func shuffle(_ urls: [URL]) {
-        run(urls) { url in
-            var style = self.smartStyle(for: url)
-            style.color = Palette.swatches.randomElement()!.rgb
-            return style
-        }
-    }
-
     func restore(_ urls: [URL]) {
         var done = 0
         for url in urls where NSWorkspace.shared.setIcon(nil, forFile: url.path, options: []) {
             history.removeAll { $0.path == url.path }
+            pending[url] = nil
             done += 1
         }
         finish("Restored the default icon on \(done) folder(s).")

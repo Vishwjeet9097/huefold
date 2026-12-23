@@ -14,6 +14,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/Huefold" "$app/Contents/MacOS/Huefold"
 cp Resources/Info.plist "$app/Contents/Info.plist"
+cp Resources/lucide.json Resources/LUCIDE-LICENSE.txt "$app/Contents/Resources/"
 
 iconset="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$iconset"

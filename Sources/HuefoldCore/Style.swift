@@ -17,6 +17,34 @@ public struct RGB: Codable, Hashable, Sendable {
         b = Double(hex & 0xFF) / 255
     }
 
+    public init?(hexString: String) {
+        let digits = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
+        self.init(hex: value)
+    }
+
+    public var hexString: String {
+        String(format: "%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+    }
+
+    /// Hue, saturation and lightness, each 0...1.
+    public init(hue: Double, saturation: Double, lightness: Double) {
+        let chroma = (1 - abs(2 * lightness - 1)) * saturation
+        let sector = (hue - hue.rounded(.down)) * 6
+        let second = chroma * (1 - abs(sector.truncatingRemainder(dividingBy: 2) - 1))
+        let base: (Double, Double, Double)
+        switch Int(sector) {
+        case 0: base = (chroma, second, 0)
+        case 1: base = (second, chroma, 0)
+        case 2: base = (0, chroma, second)
+        case 3: base = (0, second, chroma)
+        case 4: base = (second, 0, chroma)
+        default: base = (chroma, 0, second)
+        }
+        let lift = lightness - chroma / 2
+        self.init(r: base.0 + lift, g: base.1 + lift, b: base.2 + lift)
+    }
+
     /// Hue in the range 0..<1. Greys return 0.
     public var hue: Double {
         let high = max(r, g, b), low = min(r, g, b)
@@ -34,6 +62,13 @@ public struct RGB: Codable, Hashable, Sendable {
         return h < 0 ? h + 1 : h
     }
 
+    public var lightness: Double { (max(r, g, b) + min(r, g, b)) / 2 }
+
+    public var saturation: Double {
+        let span = 1 - abs(2 * lightness - 1)
+        return span <= 0 ? 0 : min((max(r, g, b) - min(r, g, b)) / span, 1)
+    }
+
     /// Positive amounts mix towards white, negative towards black.
     public func shaded(_ amount: Double) -> RGB {
         let target: Double = amount >= 0 ? 1 : 0
@@ -44,13 +79,25 @@ public struct RGB: Codable, Hashable, Sendable {
 
 public enum Glyph: Codable, Hashable, Sendable {
     case none
+    case lucide(String)
     case symbol(String)
     case emoji(String)
     case image(String)
 }
 
 public enum Tone: String, Codable, CaseIterable, Sendable {
-    case tonal, white, custom
+    // "tonal" keeps history saved by version 1 readable.
+    case vibrant = "tonal"
+    case original, white, custom
+
+    public var title: String {
+        switch self {
+        case .vibrant: return "Vibrant"
+        case .original: return "Original"
+        case .white: return "White"
+        case .custom: return "Custom colour"
+        }
+    }
 }
 
 public struct FolderStyle: Codable, Hashable, Sendable {
@@ -59,14 +106,23 @@ public struct FolderStyle: Codable, Hashable, Sendable {
     public var tone: Tone
     public var glyphColor: RGB
     public var scale: Double
+    /// 1 (softest) to 5 (deepest). Nil means 3.
+    public var intensity: Int?
 
-    public init(color: RGB, glyph: Glyph = .none, tone: Tone = .tonal,
-                glyphColor: RGB = RGB(hex: 0x1F2937), scale: Double = 1) {
+    public init(color: RGB, glyph: Glyph = .none, tone: Tone = .vibrant,
+                glyphColor: RGB = RGB(hex: 0x1F2937), scale: Double = 1, intensity: Int? = nil) {
         self.color = color
         self.glyph = glyph
         self.tone = tone
         self.glyphColor = glyphColor
         self.scale = scale
+        self.intensity = intensity
+    }
+
+    /// The folder colour after intensity is applied.
+    public var folderColor: RGB {
+        let amounts = [0.42, 0.22, 0, -0.14, -0.28]
+        return color.shaded(amounts[min(max((intensity ?? 3) - 1, 0), 4)])
     }
 }
 
@@ -77,6 +133,7 @@ public struct Swatch: Hashable, Sendable, Identifiable {
 }
 
 public enum Palette {
+    /// The colours Smart style chooses from.
     public static let swatches: [Swatch] = [
         Swatch(name: "Coral", rgb: RGB(hex: 0xF4715F)),
         Swatch(name: "Tangerine", rgb: RGB(hex: 0xF79A3E)),
@@ -91,6 +148,17 @@ public enum Palette {
         Swatch(name: "Rose", rgb: RGB(hex: 0xEC6697)),
         Swatch(name: "Slate", rgb: RGB(hex: 0x7D8A9C)),
     ]
+
+    /// Pastel, bright and deep rows of ten, shown as presets.
+    public static let presets: [RGB] = {
+        let hues: [Double] = [2, 24, 43, 78, 135, 172, 202, 226, 265, 326]
+        let rows: [(Double, Double)] = [(0.78, 0.76), (0.80, 0.63), (0.72, 0.52), (0.62, 0.38)]
+        var colors = rows.flatMap { row in
+            hues.map { RGB(hue: $0 / 360, saturation: row.0, lightness: row.1) }
+        }
+        colors += [0.82, 0.62, 0.46, 0.30, 0.16].map { RGB(hue: 0.6, saturation: 0.12, lightness: $0) }
+        return colors
+    }()
 }
 
 /// A hash that stays the same between launches, unlike `Hasher`.
